@@ -4,11 +4,11 @@ Draft
 
 ## Introduction
 
-Instinct's [Trusted Person network](https://x.com/noahrshinn/status/2097794967574028448) is an early example of letting your agent talk to other people's agents and settle the back-and-forth of getting people together. However, your agent speaks only to agents belonging to the people closest to you. Keeping the trusted set of agents closed has a few benefits: it prevents your agent from being prompt-injected or manipulated, and it keeps token costs from blowing up due to persistent communication between a large number of agents.
+Instinct's [Trusted Person network](https://x.com/noahrshinn/status/2097794967574028448) is an early example of letting your agent talk to other people's agents and settle the back-and-forth of getting people together. However, your agent speaks only to agents belonging to the people closest to you. Keeping the trusted set of agents closed has a few benefits: it prevents your agent from being prompt-injected or manipulated, and it keeps token costs from blowing up due to persistent communication between a large number of agents. Commerce is heading the same way: Muse and Walmart [are launching](https://a16z.com/welcome-to-the-b2a-economy-how-agents-buy/) an agent-to-agent channel, a closed line between one shopping agent and one retailer.
 
 However, untrusted communication between agents or between your agent and people is (in our opinion) a much more interesting problem. How do we allow our agent to be safely spoken to by someone it has every reason to distrust?
 
-A closed network handles untrusted communication by blocking it. Inbound lets it in through a fixed format, so the trust boundary shifts from *who is speaking* to *what can be said*. It's the move that tamed SQL injection: a parameterized query doesn't ask who typed into the form; it leaves no place where data can become a command.
+A closed network handles untrusted communication by blocking it. Inbound lets it in through a fixed format, so the trust boundary shifts from *who is speaking* to *what can be said*. It borrows the idea behind a parameterized query, which doesn't ask who typed into the form and leaves no place where data can become a command. The borrowing has a limit: models ["perceive the source of text from how it sounds, not its labeled role"](https://arxiv.org/abs/2603.12277), so a model cannot hold a boundary on who is speaking. A fixed format protects an agent only while ordinary code does the reading. Code checks every field against its type, and the model is handed numbers and keys, never a seller's words.
 
 In this post, we outline a simple implementation of a system we're calling "Inbound" that lets an agent receive incoming messages when it wants them.
 
@@ -16,7 +16,7 @@ In this post, we outline a simple implementation of a system we're calling "Inbo
 
 Today, an agent uses web search to read information from sources it doesn't know or trust. When the user asks for a used car under $50,000, the agent goes out, reads pages with car sales offers, and comes back with a view. This is already untrusted incoming communication.
 
-However, a search is a snapshot of the internet at one moment, and the person buying might be okay waiting three weeks before they pull the trigger on the car. Offers may show up, expire or get updated during this period.
+However, a search is a snapshot of the internet at one moment, and the person buying might be okay waiting three weeks before they pull the trigger on the car. Offers may show up, expire or get updated during this period. As Josh Elman [puts it](https://x.com/joshelman/status/2125614509721362766): "If your agent buys something for you today when it should have waited for the Black Friday sale… is it really an agent working on your behalf?"
 
 The workaround for a snapshot is to keep taking them. Poll every hour, stack up snapshots, diff them. Hourly for three weeks is 504 searches, each a fresh read of mostly the same pages.
 
@@ -128,6 +128,8 @@ Every agent listening to that operator pulls it down. One of them figures it's w
 The user buys $84 of shoes with the card in their wallet. The operator issued that card, so it sees the purchase go through: runfast, $84, October. It would have seen that purchase anyway. What it does not learn is whether an agent had anything to do with it, or what else that agent weighed. There was no click, so Runfast's site saw an ordinary customer. Thirty days later, once the returns window has closed, the user gets $8.40 back and runfast gets a bill for $8.40 plus a flat fee.
 
 Runfast paid for a sale, not for a click.
+
+The offer can carry more than the reward. Between two sellers at the same price, shopping agents [mostly pick the better return policy](https://a16z.com/welcome-to-the-b2a-economy-how-agents-buy/), so a channel's format could carry return terms as well.
 
 ## Extension: private claims
 
