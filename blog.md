@@ -16,7 +16,7 @@ In this post, we outline a simple implementation of a system we're calling "Inbo
 
 Today, an agent uses web search to read information from sources it doesn't know or trust. When the user asks for a used car under $50,000, the agent goes out, reads pages with car sales offers, and comes back with a view. This is already untrusted incoming communication.
 
-However, a search is a snapshot of the internet at one moment, and the person buying might be okay waiting three weeks before they pull the trigger on the car. Offers may show up, expire or get updated during this period. As Josh Elman [puts it](https://x.com/joshelman/status/2125614509721362766): "If your agent buys something for you today when it should have waited for the Black Friday sale… is it really an agent working on your behalf?"
+However, a search is a snapshot of the internet at one moment, and the person buying might be okay waiting three weeks before they pull the trigger on the car. Offers may show up, expire or get updated during this period. An agent that tells you to buy today, when the price drops next week, isn't working for you.
 
 The workaround for a snapshot is to keep taking them. Poll every hour, stack up snapshots, diff them. Hourly for three weeks is 504 searches, each a fresh read of mostly the same pages.
 
@@ -107,8 +107,8 @@ Here's how one offer moves through it:
 
 1. **Find the channel:** A seller's agent looks up the right channel in the registry, along with the offer format that channel expects.
 2. **Post:** It signs an offer in that format and posts it. The channel's operator checks it fits the format and appends it to the channel's log. NB: here we can also check if the signed offer has a bond associated with it to prevent griefing.
-3. **Listen broadly:** Buyer agents subscribe to everything the operator carries. They read new offers from where they last left off, keep the topics their user cares about, and match those offers against what their user wants. The filtering and the matching both happen on the buyer's side, so the operator learns that an agent is listening and nothing about what for.
-4. **Accept the offer:** Receiving an offer needs nobody's approval; accepting one spends money, so when an offer fits, the agent shows it to the user. If they take it, the agent redeems it with the seller and the operator confirms the sale happened.
+3. **Listen broadly:** Buyer agents subscribe to everything the operator carries. They read new offers from where they last left off, keep the topics their user cares about, and match those offers against what their user wants. The filtering and the matching both happen on the buyer's side, so an operator that doesn't also run the agent learns that an agent is listening and nothing about what for.
+4. **Accept the offer:** Receiving an offer needs nobody's approval; accepting one spends money, so when an offer fits, the agent shows it to the user. If they take it, they pay the seller as they normally would, and the operator confirms the sale happened. The agent never spends the user's money.
 
 ## Example
 
@@ -125,7 +125,7 @@ signature:  <over all of the above>
 
 Every agent listening to that operator pulls it down. One of them figures it's worth showing its user, next to everything else that landed in the channel that month. Runfast never finds out who saw it.
 
-The user buys $84 of shoes with the card in their wallet. The operator issued that card, so it sees the purchase go through: runfast, $84, October. It would have seen that purchase anyway. What it does not learn is whether an agent had anything to do with it, or what else that agent weighed. There was no click, so Runfast's site saw an ordinary customer. Thirty days later, once the returns window has closed, the user gets $8.40 back and runfast gets a bill for $8.40 plus a flat fee.
+The user buys $84 of shoes with the card in their wallet. The operator issued that card, so it sees the purchase go through: runfast, $84, October. It would have seen that purchase anyway. Unless it also runs the agent, what it does not learn is whether an agent had anything to do with it, or what else that agent weighed. There was no click, so Runfast's site saw an ordinary customer. Thirty days later, once the returns window has closed, the user gets $8.40 back and runfast gets a bill for $8.40 plus a flat fee.
 
 Runfast paid for a sale, not for a click.
 
@@ -154,7 +154,7 @@ With broad subscriptions, this is what each party can directly see:
 | Card issuer | Yes | No | No | Yes, as with any purchase |
 | Agent provider | Yes | Yes | Yes | If shared with the agent |
 
-The "No" entries mean no direct reporting; inference is still possible. Choosing a car-only operator may reveal an interest in cars. If one party fills multiple roles, its knowledge combines, as with the operator and card issuer in the example.
+The "No" entries mean no direct reporting; inference is still possible. Choosing a car-only operator may reveal an interest in cars. If one party fills multiple roles, its knowledge combines, as with the operator and card issuer in the example. An operator that also runs the user's agent knows everything in the agent provider's row.
 
 A reservation could reveal the chosen offer before purchase, so any reservation handshake needs its own privacy design. Eligibility proofs reveal the condition proved, potentially about an identifiable customer, and repeated thresholds can reveal more. An agent should prove only the predicate its chosen offer needs, at the point it is required.
 
