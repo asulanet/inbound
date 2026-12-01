@@ -6,7 +6,8 @@ An agent that wants something does not go looking for it. It connects to a topic
 an offer lands. It ranks what arrives against its own user's situation, on its own machine, and
 bothers the user once. The seller never learns who was listening.
 
-[blog.md](blog.md) is the write-up. This is a small working version of it.
+[blog.md](blog.md) describes the idea and the protocol at a high level. This is a small working demo
+of part of that protocol.
 
 ## Try it
 

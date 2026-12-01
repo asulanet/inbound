@@ -149,7 +149,3 @@ With broad subscriptions, this is what each party can directly see:
 The "No" entries mean no direct reporting; inference is still possible. Choosing a car-only operator may reveal an interest in cars. If one party fills multiple roles, its knowledge combines, as with the operator and card issuer in the example. An operator that also runs the user's agent knows everything in the agent provider's row.
 
 A reservation could reveal the chosen offer before purchase, so any reservation handshake needs its own privacy design. Eligibility proofs reveal the condition proved, potentially about an identifiable customer, and repeated thresholds can reveal more. An agent should prove only the predicate its chosen offer needs, at the point it is required.
-
-## Demo
-
-*[insert demo here]*
