@@ -40,7 +40,7 @@ Inbound is a way for a business to put an offer in front of someone's agent with
 
 Technically, Inbound is a protocol in which **operators** run **channels**, each a named topic. **Sellers** are the businesses: they post **offers** into the channels that fit what they sell. An agent subscribes to an operator and receives what is posted to all of its channels. It then ranks the offers in the channels its user cares about and presents a subset to the user. A seller doesn't need to know who is subscribed or how its offers will be ranked.
 
-<!-- DIAGRAM (animated SVG): Offers travel to the agent. Shows: several sellers on the left, one operator in the middle running a few named channels, and on the right several agents subscribed to that operator, each with its user behind it. Animates: (1) sellers post offers into different channels; (2) the operator pushes every new offer to every subscribed agent, so all agents receive the same offers; (3) inside each agent, the offers in the channels its user cares about are ranked and the rest are set aside; (4) each agent presents a small subset to its user, and nothing about the user flows back toward the sellers. Purpose: the reader sees who the four parties are, that offers move toward the user, and that the choosing happens inside the agent, so a seller posts without knowing who is subscribed or how its offer will be ranked. -->
+<!-- DIAGRAM (animated SVG): Offers travel to the agent. Shows: several sellers on the left, one operator in the middle running a few named channels, and on the right several agents subscribed to that operator, each with its user behind it. Animates: (1) sellers post offers into different channels; (2) every subscribed agent pulls every new offer from the operator, so all agents receive the same offers; (3) inside each agent, the offers in the channels its user cares about are ranked and the rest are set aside; (4) each agent presents a small subset to its user, and nothing about the user flows back toward the sellers. Purpose: the reader sees who the four parties are, that offers move toward the user, and that the choosing happens inside the agent, so a seller posts without knowing who is subscribed or how its offer will be ranked. -->
 
 For the user, the agent holds a standing interest and offers keep arriving against it. Instead of taking a one-time snapshot, the agent compares all of them, so it has a better-informed view of what to buy. The agent can still run a web search, so inbound offers can only add to what search finds. And the agent says nothing about its user to find them: the offers travel to the agent, every agent gets the same ones, and the choosing happens where the user's facts already are.
 
@@ -57,9 +57,9 @@ The reverse arrangement, where the buyer broadcasts an intent to buy, isn't new.
 
 We designed channels to avoid some of these problems, on the understanding that agents are a meaningfully different kind of consumer from the people using the internet today. Offers go into a channel, not to one named user, so a seller publishes a standing offer rather than being dragged into a bidding war over one person. And the user never sends a request, so there is no request to pass on as a lead.
 
-A subscription can be a lead too, though: someone watching `cars/ev/us` for three weeks is in the market, name or no name. So an agent subscribes broadly: it takes everything the operator carries and keeps the channels it cares about. Sellers post into narrow channels; agents never say which ones they read.
+A subscription can be a lead too, though: someone watching `cars/ev/us` for three weeks is in the market, name or no name. So an agent subscribes broadly: it takes everything the operator carries and keeps the channels it cares about. Sellers post into narrow channels; agents never say which ones they read. What a broad subscription does not hide is the choice of operator: choosing a car-only operator may reveal an interest in cars.
 
-<!-- DIAGRAM (animated SVG): A narrow subscription is a lead; a broad one gives less away. Shows: two panels, each with the same operator, its channels (one of them cars/ev/us) and an agent whose user cares about cars/ev/us. Animates: (1) in the first panel the agent subscribes to cars/ev/us alone, and that single line stays lit for three weeks, marking its user as in the market, name or no name; (2) in the second panel the agent subscribes to everything the operator carries, every channel flows to it, and it keeps cars/ev/us and drops the rest on its own side; (3) two more agents with other interests join, and all three subscriptions look the same from the operator's side. Purpose: the reader understands why an agent subscribes to everything and filters locally, and that an operator which does not also run the agent then sees that an agent is subscribed but not which channels it reads. Do not show the broad subscription as revealing nothing: the Privacy section notes that choosing a car-only operator can still hint at an interest in cars. -->
+<!-- DIAGRAM (animated SVG): A narrow subscription is a lead; a broad one gives less away. Shows: two panels, each with the same operator, its channels (one of them cars/ev/us) and an agent whose user cares about cars/ev/us. Animates: (1) in the first panel the agent subscribes to cars/ev/us alone, and that single line stays lit for three weeks, marking its user as in the market, name or no name; (2) in the second panel the agent subscribes to everything the operator carries, every channel flows to it, and it keeps cars/ev/us and drops the rest on its own side; (3) two more agents with other interests join, and all three subscriptions look the same from the operator's side. Purpose: the reader understands why an agent subscribes to everything and filters locally, and that an operator which does not also run the agent then sees that an agent is subscribed but not which channels it reads. Do not show the broad subscription as revealing nothing: choosing a car-only operator can still hint at an interest in cars. -->
 
 None of this stops sellers watching each other. A channel is public, so a seller can read its rivals' offers and answer them. Where prices are already public, as with a shop's cashback rate, that changes nothing. Where the margin lives in a price nobody publishes, as with cars, we expect sellers to post a list price or stay out. That's why our example below is cashback, not a car.
 
@@ -69,7 +69,7 @@ Every offer must be backed by its own bond, posted by its seller. Bonds guard ag
 
 ## Operators
 
-An operator creates channels and lets agents subscribe. A subscribed agent gets everything the operator carries: the operator pushes new offers to it as they come in. The operator is paid when a sale happens, and confirming a sale needs a view of purchases. In this post the operator confirms sales because it also issued the card the user pays with.
+An operator creates channels and lets agents subscribe. A subscribed agent gets everything the operator carries: it pulls new offers from the operator, picking up where it last left off. The operator is paid when a sale happens, and confirming a sale needs a view of purchases. In this post the operator confirms sales because it also issued the card the user pays with.
 
 An operator's first job is making sure a channel isn't empty when an agent subscribes. It cannot fill one itself, because every offer is signed by its seller, so filling one takes two steps:
 
@@ -86,7 +86,7 @@ The Inbound protocol itself can be small. It defines three objects, so that a se
 | Channel | A named topic (`cars/ev/us`) holding an append-only log of offers and of changes to them. It also defines the format of the offers in the channel. | Operator |
 | Offer | One typed, budget-capped, expiring offer posted into a channel and backed by its seller's bond. | Seller |
 
-Offers stick to the typed format their channel defines, with no free text, not even the seller's name: an offer names its seller by key. Ordinary code checks each field against its type before anything reaches the model. Free text would open up the system to prompt-injection-style attacks that would be dangerous when broadcast to agents at scale. Offers carry no links either. A link an agent follows tells the seller that someone looked, and when.
+Offers stick to the typed format their channel defines, with no free text, not even the seller's name: an offer names its seller by key. Ordinary code checks each field against its type before anything reaches the model. Free text would open up the system to prompt-injection-style attacks that would be dangerous when broadcast to agents at scale. Offers carry no links either. A link an agent follows tells the seller that someone looked, and when. Reading an offer should trigger no seller requests or viewing reports.
 
 A channel's log is append-only, but an offer can still change. A seller posts a change: a signed entry that names one of its earlier offers and either withdraws it or replaces it with a new one. The operator appends a change only if it is signed by the seller of the offer it names. The one exception is a change the operator posts itself, saying an offer's budget is spent. An offer's state is what the log says about it so far, so an agent can check an offer at any time by reading the log to its end, without asking anyone about that offer.
 
@@ -100,7 +100,7 @@ One offer moves through the protocol in four steps:
 
 1. **Find the channel.** A seller's agent looks up the right channel in the registry, along with the offer format that channel expects.
 2. **Post.** It signs an offer in that format and posts it. The channel's operator checks that it fits the format and that its seller has posted a bond for it, then appends it to the channel's log.
-3. **Subscribe broadly.** Agents subscribe to everything the operator carries. Each one reads new offers and changes from where it last left off, keeps the channels its user cares about, and matches those offers against what its user wants. The filtering and the matching both happen on the user's side, so an operator that doesn't also run the agent learns that an agent is subscribed, and nothing about what it is looking for.
+3. **Subscribe broadly.** Agents subscribe to everything the operator carries. Each one reads new offers and changes from where it last left off, keeps the channels its user cares about, and matches those offers against what its user wants. The filtering and the matching both happen on the user's side to keep their interests, budget and shortlist inside their agent during discovery. An operator that doesn't also run the agent sees the subscription but gets no report of which channels or offers the agent reads, or which offers it weighs.
 4. **Accept the offer.** Receiving an offer needs nobody's approval; accepting one spends money. So when an offer fits, the agent shows it to the user, in its chat or in an interface it renders from the offers it kept, along with the seller's shop and the time the offer is good until. If the user takes it, they go to the shop and pay the seller themselves, as they normally would, and the operator confirms the sale happened, as in the example below. The agent never spends the user's money.
 
 ## Example
@@ -116,15 +116,30 @@ budget:     $5,000
 signature:  <over all of the above>
 ```
 
-Every agent subscribed to the channel's operator receives the offer. One of them weighs it against everything else that arrived in the channel that month and judges it worth showing its user. Runfast is never told who saw it.
+Every agent subscribed to the channel's operator pulls the offer. One of them weighs it against everything else that arrived in the channel that month and judges it worth showing its user. Runfast is never told who saw it.
 
 The user buys $84 of shoes from Runfast with the card in their wallet. The operator issued that card, so it sees the purchase go through: Runfast, $84, October. It would have seen that purchase anyway. Unless it also runs the agent, what it does not learn is whether an agent had anything to do with the purchase, or what else that agent weighed. There is no click, so Runfast's site sees an ordinary customer. Thirty days later, once the returns window has closed, the purchase counts as a sale: the user gets $8.40 back and Runfast gets a bill for $8.40 plus a flat fee.
 
-<!-- DIAGRAM (animated SVG): Runfast's offer, from post to sale. Shows: Runfast, the operator (which also issued the user's card) with its channel cashback/us/sportswear, several subscribed agents, and one user. Animates: (1) Runfast puts up its bond and posts its signed offer into the channel; (2) every subscribed agent receives it, one agent shows it to its user, and no signal returns to Runfast; (3) the user pays Runfast $84 by card, Runfast's site sees an ordinary customer, and the operator sees the card purchase; (4) thirty days pass, the returns window closes and the purchase counts as a sale; (5) $8.40 goes back to the user and a bill for $8.40 plus a flat fee goes to Runfast. Purpose: the reader follows one offer from seller to sale and sees what each party learns at each step, including that the operator, unless it also runs the agent, does not learn whether an agent was involved. -->
+<!-- DIAGRAM (animated SVG): Runfast's offer, from post to sale. Shows: Runfast, the operator (which also issued the user's card) with its channel cashback/us/sportswear, several subscribed agents, and one user. Animates: (1) Runfast puts up its bond and posts its signed offer into the channel; (2) every subscribed agent pulls it from the operator, one agent shows it to its user, and no signal returns to Runfast; (3) the user pays Runfast $84 by card, Runfast's site sees an ordinary customer, and the operator sees the card purchase; (4) thirty days pass, the returns window closes and the purchase counts as a sale; (5) $8.40 goes back to the user and a bill for $8.40 plus a flat fee goes to Runfast. Purpose: the reader follows one offer from seller to sale and sees what each party learns at each step, including that the operator, unless it also runs the agent, does not learn whether an agent was involved. -->
 
 Runfast pays for a sale, not for a click. It would pay the same if no agent had shown the user the offer, because the definition of a sale does not ask whether an agent was involved.
 
 An offer can carry more than a reward. Between two sellers at the same price, shopping agents [mostly pick the better return policy](https://a16z.com/welcome-to-the-b2a-economy-how-agents-buy/), so a channel's format could carry return terms as well.
+
+## Who sees what
+
+With broad subscriptions, this is what each role can directly see in the protocol above. A "No" means no direct reporting; inference is still possible, as with the choice of operator.
+
+| Role | Who the user is | Which channels their agent reads | Which offers it weighed | What the user bought |
+| --- | --- | --- | --- | --- |
+| Seller | At purchase, like any shop | No | No | Its own sale |
+| Operator | A network address | No | No | No, unless it confirms the sale |
+| Card issuer | Yes | No | No | Yes, as with any purchase |
+| Agent provider | Yes | Yes | Yes | If shared with the agent |
+
+If one party fills multiple roles, its knowledge combines, as with the operator and card issuer in the example. An operator that also runs the user's agent knows everything in the agent provider's row.
+
+The agent provider remains trusted with the user's context. [Tracking Conversations](https://arxiv.org/pdf/2604.27438) and [Prompt like a Butterfly](https://jorgegarciaherrero.com/wp-content/interactivos/20260916-Prompt-like-a-butterfly-sting-like-a-tracker-%28clean%29.pdf) document conversation content and metadata reaching third parties through chatbot interfaces. The provider's interface, logs, and analytics therefore also need to protect the user's preferences and offer comparisons.
 
 ## Extension: private claims
 
@@ -134,21 +149,4 @@ The cleanest way is to let sellers specify when they're willing to improve their
 
 The proof shows the predicate is true without revealing anything behind it: the seller learns the budget is over $30k, not what it is.
 
-## Privacy
-
-Inbound aims to keep the buyer's interests, budget, and shortlist inside their agent during discovery. Agents receive the same broad feed and filter it without reporting which offers they read. Reading an offer should trigger no seller requests or viewing reports.
-
-The agent provider remains trusted with the user's context. [Tracking Conversations](https://arxiv.org/pdf/2604.27438) and [Prompt like a Butterfly](https://jorgegarciaherrero.com/wp-content/interactivos/20260916-Prompt-like-a-butterfly-sting-like-a-tracker-%28clean%29.pdf) document conversation content and metadata reaching third parties through chatbot interfaces. The provider's interface, logs, and analytics therefore also need to protect the user's preferences and offer comparisons.
-
-With broad subscriptions, this is what each party can directly see:
-
-| Party | Who the user is | Which topics their agent reads | Which offers it weighed | What the user bought |
-| --- | --- | --- | --- | --- |
-| Seller | At purchase, like any shop | No | No | Its own sale |
-| Operator | A network address | No | No | No, unless it settles the sale |
-| Card issuer | Yes | No | No | Yes, as with any purchase |
-| Agent provider | Yes | Yes | Yes | If shared with the agent |
-
-The "No" entries mean no direct reporting; inference is still possible. Choosing a car-only operator may reveal an interest in cars. If one party fills multiple roles, its knowledge combines, as with the operator and card issuer in the example. An operator that also runs the user's agent knows everything in the agent provider's row.
-
-A reservation could reveal the chosen offer before purchase, so any reservation handshake needs its own privacy design. Eligibility proofs reveal the condition proved, potentially about an identifiable customer, and repeated thresholds can reveal more. An agent should prove only the predicate its chosen offer needs, at the point it is required.
+Eligibility proofs reveal the condition proved, potentially about an identifiable customer, and repeated thresholds can reveal more. An agent should prove only the predicate its chosen offer needs, at the point it is required.
