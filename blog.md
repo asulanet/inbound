@@ -57,9 +57,9 @@ The reverse arrangement, where the buyer broadcasts an intent to buy, isn't new.
 
 We designed channels to avoid some of these problems, on the understanding that agents are a meaningfully different kind of consumer from the people using the internet today. Offers go into a channel, not to one named user, so a seller publishes a standing offer rather than being dragged into a bidding war over one person. And the user never sends a request, so there is no request to pass on as a lead.
 
-A subscription can be a lead too, though: someone watching `cars/ev/us` for three weeks is in the market, name or no name. So an agent subscribes broadly: it takes everything the operator carries and keeps the channels it cares about. Sellers post into narrow channels; agents never say which ones they read. What a broad subscription does not hide is the choice of operator: choosing a car-only operator may reveal an interest in cars.
+A subscription can be a lead too, though: someone watching `cars/ev/us` for three weeks is in the market, name or no name. So an agent subscribes broadly: it takes everything the operator carries and keeps the channels it cares about. Sellers post into narrow channels; agents never say which ones they keep. What a broad subscription does not hide is the choice of operator: choosing a car-only operator may reveal an interest in cars.
 
-<!-- DIAGRAM (animated SVG): A narrow subscription is a lead; a broad one gives less away. Shows: two panels, each with the same operator, its channels (one of them cars/ev/us) and an agent whose user cares about cars/ev/us. Animates: (1) in the first panel the agent subscribes to cars/ev/us alone, and that single line stays lit for three weeks, marking its user as in the market, name or no name; (2) in the second panel the agent subscribes to everything the operator carries, every channel flows to it, and it keeps cars/ev/us and drops the rest on its own side; (3) two more agents with other interests join, and all three subscriptions look the same from the operator's side. Purpose: the reader understands why an agent subscribes to everything and filters locally, and that an operator which does not also run the agent then sees that an agent is subscribed but not which channels it reads. Do not show the broad subscription as revealing nothing: choosing a car-only operator can still hint at an interest in cars. -->
+<!-- DIAGRAM (animated SVG): A narrow subscription is a lead; a broad one gives less away. Shows: two panels, each with the same operator, its channels (one of them cars/ev/us) and an agent whose user cares about cars/ev/us. Animates: (1) in the first panel the agent subscribes to cars/ev/us alone, and that single line stays lit for three weeks, marking its user as in the market, name or no name; (2) in the second panel the agent subscribes to everything the operator carries, every channel flows to it, and it keeps cars/ev/us and drops the rest on its own side; (3) two more agents with other interests join, and all three subscriptions look the same from the operator's side. Purpose: the reader understands why an agent subscribes to everything and filters locally, and that an operator which does not also run the agent then sees that an agent is subscribed but not which channels it keeps. Do not show the broad subscription as revealing nothing: choosing a car-only operator can still hint at an interest in cars. -->
 
 None of this stops sellers watching each other. A channel is public, so a seller can read its rivals' offers and answer them. Where prices are already public, as with a shop's cashback rate, that changes nothing. Where the margin lives in a price nobody publishes, as with cars, we expect sellers to post a list price or stay out. That's why our example below is cashback, not a car.
 
@@ -100,7 +100,7 @@ One offer moves through the protocol in four steps:
 
 1. **Find the channel.** A seller's agent looks up the right channel in the registry, along with the offer format that channel expects.
 2. **Post.** It signs an offer in that format and posts it. The channel's operator checks that it fits the format and that its seller has posted a bond for it, then appends it to the channel's log.
-3. **Subscribe broadly.** Agents subscribe to everything the operator carries. Each one reads new offers and changes from where it last left off, keeps the channels its user cares about, and matches those offers against what its user wants. The filtering and the matching both happen on the user's side to keep their interests, budget and shortlist inside their agent during discovery. An operator that doesn't also run the agent sees the subscription but gets no report of which channels or offers the agent reads, or which offers it weighs.
+3. **Subscribe broadly.** Agents subscribe to everything the operator carries. Each one reads new offers and changes from where it last left off, keeps the channels its user cares about, and matches those offers against what its user wants. The filtering and the matching both happen on the user's side to keep their interests, budget and shortlist inside their agent during discovery. An operator that doesn't also run the agent sees the subscription but gets no report of which channels or offers the agent keeps, or which offers it weighs.
 4. **Accept the offer.** Receiving an offer needs nobody's approval; accepting one spends money. So when an offer fits, the agent shows it to the user, in its chat or in an interface it renders from the offers it kept, along with the seller's shop and the time the offer is good until. If the user takes it, they go to the shop and pay the seller themselves, as they normally would, and the operator confirms the sale happened, as in the example below. The agent never spends the user's money.
 
 ## Example
@@ -130,7 +130,7 @@ An offer can carry more than a reward. Between two sellers at the same price, sh
 
 With broad subscriptions, this is what each role can directly see in the protocol above. A "No" means no direct reporting; inference is still possible, as with the choice of operator.
 
-| Role | Who the user is | Which channels their agent reads | Which offers it weighed | What the user bought |
+| Role | Who the user is | Which channels their agent keeps | Which offers it weighed | What the user bought |
 | --- | --- | --- | --- | --- |
 | Seller | At purchase, like any shop | No | No | Its own sale |
 | Operator | A network address | No | No | No, unless it confirms the sale |
@@ -141,12 +141,12 @@ If one party fills multiple roles, its knowledge combines, as with the operator 
 
 The agent provider remains trusted with the user's context. [Tracking Conversations](https://arxiv.org/pdf/2604.27438) and [Prompt like a Butterfly](https://jorgegarciaherrero.com/wp-content/interactivos/20260916-Prompt-like-a-butterfly-sting-like-a-tracker-%28clean%29.pdf) document conversation content and metadata reaching third parties through chatbot interfaces. The provider's interface, logs, and analytics therefore also need to protect the user's preferences and offer comparisons.
 
-## Extension: private claims
+## Extension: private eligibility proofs
 
-The protocol above works without knowing anything about the buyer. A natural next step is letting sellers make better offers to buyers with specific properties. For example, a verified budget or being a first-time customer.
+In the protocol above, a seller can post an offer without knowing anything about the buyer. A natural next step is letting sellers make better offers to buyers with specific properties. For example, a verified budget or being a first-time customer.
 
 The cleanest way is to let sellers specify when they're willing to improve their offers. Alongside an offer, a seller posts **predicates** it would give better terms for, like "budget ≥ $30k" or "has never bought from runfast". The buyer's agent checks them locally and, if its user meets one, proves it with a zero-knowledge proof when accepting.
 
-The proof shows the predicate is true without revealing anything behind it: the seller learns the budget is over $30k, not what it is.
+The proof shows the predicate is true without revealing anything behind it: the seller learns the buyer's budget is at least $30k, not what it is.
 
 Eligibility proofs reveal the condition proved, potentially about an identifiable customer, and repeated thresholds can reveal more. An agent should prove only the predicate its chosen offer needs, at the point it is required.
