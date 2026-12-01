@@ -1,8 +1,9 @@
 # CLAUDE.md
 
-Read [blog.md](blog.md) first. This is a small working version of it, built on
-[Commonware](https://github.com/commonwarexyz/monorepo) v2026.9.0 and published next to the post.
-People read this code to understand the idea, so the code is part of the writing.
+This repository holds two separate things. The code is a small working demo of Inbound, built on
+[Commonware](https://github.com/commonwarexyz/monorepo) v2026.9.0. [blog.md](blog.md) is a
+high-level post about the idea. The post does not describe the demo, and neither is held to the
+other. People read this code to see how the idea can be built, so it is written to be read.
 
 Priorities, in order: a reader can follow it in one sitting; every claim the README makes is true
 of the code; it holds under the faults it names; nothing else.
@@ -111,7 +112,9 @@ Before saying a change is done: `cargo fmt --check`, `cargo clippy --all-targets
 - Doc comments say why, in plain sentences. `unwrap` and `expect` are denied by lint. Cents and
   basis points; floats only for display. Nothing depends on `HashMap` order.
 - The README changes in the same commit as the code that makes it untrue, and says the seller
-  keys are toy keys. `blog.md` is read-only: flag disagreements, do not edit.
+  keys are toy keys.
+- `blog.md` is not part of the demo. Work on the code does not edit it, and neither is checked
+  against the other.
 - Commits follow the history: `type: plain subject`, then a prose body on what was wrong, why
   this is right, and what is untried.
 
