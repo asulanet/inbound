@@ -36,92 +36,95 @@ So untrusted, targeted communication is valuable, and ads on web search are one 
 
 ## Inbound
 
-Inbound is a way for a business to put an offer in front of someone's agent without going through a search engine.  We'll talk about this in the context of the user "buying" something via an agent and the agent becoming the intermediary between the user and the business they'd like to buy from.
+Inbound is a way for a business to put an offer in front of someone's agent without going through a search engine. This post covers one case: a user buys something through their agent, and the agent becomes the intermediary between the user and the business they'd like to buy from. The agent finds and weighs offers; the user decides and pays.
 
-Technically, Inbound is a protocol that maintains a set of **topics** run by operators. Agents subscribe to an operator to receive updates from all of its topics. The agent can then go and rank the **offers** in the topics its user cares about and present a subset to its user.  **Sellers** can then post to different channels, they don't need to know who is listening or how their results will be ranked. NB: sellers may need to be whitelisted or have to post a bond to be able to prevent sybil but we won't dive into this topic in the post to keep things higher level.
+Technically, Inbound is a protocol in which **operators** run **channels**, each a named topic. **Sellers** are the businesses: they post **offers** into the channels that fit what they sell. An agent subscribes to an operator and receives what is posted to all of its channels. It then ranks the offers in the channels its user cares about and presents a subset to the user. A seller doesn't need to know who is subscribed or how its offers will be ranked.
 
-Why would anyone want this?
+<!-- DIAGRAM (animated SVG): Offers travel to the agent. Shows: several sellers on the left, one operator in the middle running a few named channels, and on the right several agents subscribed to that operator, each with its user behind it. Animates: (1) sellers post offers into different channels; (2) the operator pushes every new offer to every subscribed agent, so all agents receive the same offers; (3) inside each agent, the offers in the channels its user cares about are ranked and the rest are set aside; (4) each agent presents a small subset to its user, and nothing about the user flows back toward the sellers. Purpose: the reader sees who the four parties are, that offers move toward the user, and that the choosing happens inside the agent, so a seller posts without knowing who is subscribed or how its offer will be ranked. -->
 
-For the user:  Their agent holds a standing interest and offers keep arriving against it, it compares all of them and instead of taking a one time snapshot the user's agent is able to make a more informed decision about "what to buy".  The agent can always do the web search so that inbound offers strictly improve on naive web search results.  Nothing about the user travels to find these offers. The offers travel to the agent, every agent gets the same ones, and the choosing happens where the user's facts already are.
+For the user, the agent holds a standing interest and offers keep arriving against it. Instead of taking a one-time snapshot, the agent compares all of them, so it has a better-informed view of what to buy. The agent can still run a web search, so inbound offers can only add to what search finds. And the agent says nothing about its user to find them: the offers travel to the agent, every agent gets the same ones, and the choosing happens where the user's facts already are.
 
-For the business: Businesses don't have to pay anything to the topic operator until they sell something. Moreover, they know an offer is only shown to a person whose agent judged it worth their attention.
-
-NB: the operator gets paid when a sale happens. A sale is a purchase from the seller that meets the offer's terms and is not returned within the returns window. The definition does not ask whether an agent showed the user the offer, so the seller also pays for a matching purchase that no agent prompted.
-
-Below, we'll go through some detail about Inbound and then finish off with sharing some other ways Inbound can be used in interesting ways.
+For the seller, an offer is shown only to a user whose agent judged it worth their attention, and nothing is owed to the operator until a sale happens. A sale is a purchase from the seller that meets the offer's terms and is not returned within the returns window. The definition does not ask whether an agent showed the user the offer, so the seller also pays for a matching purchase that no agent prompted.
 
 ## Channels
 
-A channel is a named topic, something like `cars/ev/us`. Sellers post into it, agents read from it.  Sellers post a bond so in case of any griefing the seller can be penalized.
+A channel is a named topic, something like `cars/ev/us`. Sellers post into it, agents read from it.
 
-This idea of broadcasting your intent to buy something isn't new. Crypto already works this way: you publish the trade you want and solvers compete to fill it. The consumer version has also been tried in a few different formats before, but:
+The reverse arrangement, where the buyer broadcasts an intent to buy, isn't new. Crypto already works this way: you publish the trade you want and solvers compete to fill it. The consumer version has been tried in a few formats, and it ran into two problems:
 
-- **Sellers refused to compete in public.** TrueCar, a US car-buying site, had dealers bid against each other on price for each buyer. Between December 2011 and February 2012 its franchise-dealer count [fell from about 5,600 to 3,600](https://www.sec.gov/Archives/edgar/data/1327318/000104746914004966/a2220192zs-1a.htm), and TrueCar ended the reverse auction.
-- **The request became a lead.** Ask a comparison site for a mortgage and it doesn't go and find you a mortgage. It passes your details to up to five lenders, and they call you.
+- **Sellers pulled out of public bidding.** TrueCar, a US car-buying site, had dealers bid against each other on price for each buyer. Between December 2011 and February 2012 its franchise-dealer count [fell from about 5,600 to 3,600](https://www.sec.gov/Archives/edgar/data/1327318/000104746914004966/a2220192zs-1a.htm), and TrueCar ended the reverse auction.
+- **The request became a lead.** Ask a comparison site for a mortgage and it doesn't go and find you a mortgage. It passes your details to lenders, and they call you.
 
-Ideally, we can design a protocol to circumvent some of these shortcomings understanding that the new consumers of the internet are meaningfully different from the existing consumers of the internet. Offers go into a topic, not to one named buyer, so a seller is publishing a standing offer rather than being dragged into a bidding war over one person. And the buyer never sends a request, so there is no request to pass on as a lead. A subscription can be a lead too, though: someone watching `cars/ev/us` for three weeks is in the market, name or no name. So an agent subscribes to everything the operator carries and keeps the topics it cares about. Sellers post into narrow topics; buyers never say which ones they read.
+We designed channels to avoid some of these problems, on the understanding that agents are a meaningfully different kind of consumer from the people using the internet today. Offers go into a channel, not to one named user, so a seller publishes a standing offer rather than being dragged into a bidding war over one person. And the user never sends a request, so there is no request to pass on as a lead.
 
-This doesn't stop sellers watching each other, though. A channel is public, so a seller can read its rivals' offers and answer them. Where prices are already public, as with a shop's cashback rate, that changes nothing. Where the margin lives in a price nobody publishes, as with cars, expect sellers to post a list price or stay out. That's why our example below is cashback, not a car.
+A subscription can be a lead too, though: someone watching `cars/ev/us` for three weeks is in the market, name or no name. So an agent subscribes broadly: it takes everything the operator carries and keeps the channels it cares about. Sellers post into narrow channels; agents never say which ones they read.
 
-As previously stated, search is a snapshot. Inbound channels provide an elegant method for persistent and continuous discovery that is also token efficient. It does ask more of sellers, who now have to post offers into the topics their business fits. We think that's a fair trade. Every business once had to build a website so search engines could find it. Posting to Inbound is the agent-era version: a business runs a small offer-posting agent that helps keep their inventory and the posted offers in sync.
+<!-- DIAGRAM (animated SVG): A narrow subscription is a lead; a broad one gives less away. Shows: two panels, each with the same operator, its channels (one of them cars/ev/us) and an agent whose user cares about cars/ev/us. Animates: (1) in the first panel the agent subscribes to cars/ev/us alone, and that single line stays lit for three weeks, marking its user as in the market, name or no name; (2) in the second panel the agent subscribes to everything the operator carries, every channel flows to it, and it keeps cars/ev/us and drops the rest on its own side; (3) two more agents with other interests join, and all three subscriptions look the same from the operator's side. Purpose: the reader understands why an agent subscribes to everything and filters locally, and that an operator which does not also run the agent then sees that an agent is subscribed but not which channels it reads. Do not show the broad subscription as revealing nothing: the Privacy section notes that choosing a car-only operator can still hint at an interest in cars. -->
+
+None of this stops sellers watching each other. A channel is public, so a seller can read its rivals' offers and answer them. Where prices are already public, as with a shop's cashback rate, that changes nothing. Where the margin lives in a price nobody publishes, as with cars, we expect sellers to post a list price or stay out. That's why our example below is cashback, not a car.
+
+Search is a snapshot. A channel gives agents persistent, continuous discovery, and is token-efficient too. It does ask more of sellers, who now have to post offers into the channels that fit their business. We think that's a fair trade. Businesses once had to build websites so search engines could find them. Posting to Inbound is the agent-era version: a seller runs a small agent of its own, which posts its offers and helps keep them in sync with its inventory.
+
+Every offer must be backed by its own bond, posted by its seller. Bonds guard against sybil attacks, and a seller that griefs a channel can be penalized out of its bond. The seller gets the bond back when the offer ends, less any penalty. An operator may also whitelist the sellers allowed to post. This post stays at a higher level and does not go into how either works.
 
 ## Operators
 
-Operators create channels. Buyers subscribe to an operator and get everything it carries.
-
-An operator lets subscribed agents in and pushes updates to them when new offers come in. It also confirms when a sale happens. In the example below it can do that because it issued the card the user pays with.
+An operator creates channels and lets agents subscribe. A subscribed agent gets everything the operator carries: the operator pushes new offers to it as they come in. The operator is paid when a sale happens, and confirming a sale needs a view of purchases. In this post the operator confirms sales because it also issued the card the user pays with.
 
 An operator's first job is making sure a channel isn't empty when an agent subscribes. It cannot fill one itself, because every offer is signed by its seller, so filling one takes two steps:
 
-1. **Search for sellers.** The operator runs a web search for its topic to find sellers to sign up. What it finds does not go into the channel.
-
-2. **Build seller distribution.** The operator signs up sellers to its topic, the sellers post their own offers into the channel.  Fresh offers keep arriving without the operator having to find them.
+1. **Search for sellers.** The operator runs a web search to find sellers that fit the channel. What it finds does not go into the channel.
+2. **Sign them up.** The operator signs those sellers up, and they post their own offers into the channel. Fresh offers then keep arriving without the operator having to find them.
 
 ## Protocol
 
-The Inbound protocol itself can be small. It defines three objects, so a seller's agent knows how to write an offer and a buyer's agent knows how to read one:
+The Inbound protocol itself can be small. It defines three objects, so that a seller's agent knows how to write an offer and a user's agent knows how to read one:
 
 | Object | What it is | Who signs it |
 | --- | --- | --- |
-| Registry | A public directory of channels. Agents use it to find which channels exist and who operates each channel. | Registry Maintainer |
-| Channel | A named topic (`cars/ev/us`) holding an append-only log of offers and of changes to them. It also defines the format of the offers in the channel. | Channel Operator |
-| Offer | One typed, budget-capped, expiring offer posted into a channel. | Seller |
+| Registry | A public directory of channels. Agents on either side use it to find which channels exist and who operates each one. | Registry maintainer |
+| Channel | A named topic (`cars/ev/us`) holding an append-only log of offers and of changes to them. It also defines the format of the offers in the channel. | Operator |
+| Offer | One typed, budget-capped, expiring offer posted into a channel and backed by its seller's bond. | Seller |
 
-The log is append-only, but an offer can still change. A seller posts a change: a signed entry that names one of its earlier offers and either withdraws it or replaces it with a new one. The operator appends a change only if it is signed by the seller of the offer it names. The one exception is a change the operator posts itself, saying an offer's budget is spent. An offer's state is what the log says about it so far, so an agent can confirm an offer at any time by reading the log to its end, without asking anyone about that offer.
+Offers stick to the typed format their channel defines, with no free text, not even the seller's name: an offer names its seller by key. Ordinary code checks each field against its type before anything reaches the model. Free text would open up the system to prompt-injection-style attacks that would be dangerous when broadcast to agents at scale. Offers carry no links either. A link an agent follows tells the seller that someone looked, and when.
 
-There is no step where an agent claims or reserves an offer. A claim would let anyone hold an offer without buying, and it would tell the operator which offer an agent picked before any purchase. The purchase is the claim. To protect the user between seeing an offer and paying, a change takes effect only after a notice period the channel sets. An agent that has read the log to its end knows each live offer stays good for at least that long, or until it expires if that is sooner.
+A channel's log is append-only, but an offer can still change. A seller posts a change: a signed entry that names one of its earlier offers and either withdraws it or replaces it with a new one. The operator appends a change only if it is signed by the seller of the offer it names. The one exception is a change the operator posts itself, saying an offer's budget is spent. An offer's state is what the log says about it so far, so an agent can check an offer at any time by reading the log to its end, without asking anyone about that offer.
 
-An offer's budget is drawn down only by purchases. When it is spent, the operator posts the change that ends the offer, and the same notice applies, so a seller can pay out more than its budget by at most what is bought during one notice period.
+There is no step where an agent claims or reserves an offer. A claim would let anyone hold an offer without buying, and it would tell the operator which offer an agent picked before any purchase. The purchase is the claim. To protect the user between seeing an offer and paying, a change takes effect one notice period after it is appended, and the channel sets how long that is. An agent that has read the log to its end knows how long each live offer stays good: until a change already in the log takes effect, otherwise for at least one notice period, and never past the offer's expiry.
 
-Offers stick to the typed format their channel defines, with no free text, not even the seller's name: an offer names its seller by key. Free text would open up the system to prompt-injection-style attacks that would be dangerous when broadcast to agents at scale. Offers carry no links either. A link an agent follows tells the seller that someone looked, and when.
+An offer's budget is drawn down only by purchases, and a purchase that is returned gives back what it drew. When the budget is spent, the operator posts the change that ends the offer, and the same notice applies, so a seller can pay out more than its budget by at most what is bought during one notice period.
 
-Here's how one offer moves through it:
+<!-- DIAGRAM (animated SVG): The log, a change and the notice period. Shows: one channel's append-only log drawn as a row of signed entries along a time axis, an offer's budget as a bar beneath it, and an agent reading the log from where it last left off. Animates: (1) a seller's signed offer is appended; (2) the agent reads to the end of the log, and a bracket marks how long the offer is sure to stay good, which is the channel's notice period, or until the offer expires if that is sooner; (3) the seller posts a signed change that withdraws or replaces the offer, the operator checks the signature and appends it, and the original terms stay good until one notice period after the change was appended; (4) in a second pass, purchases draw the budget bar down to zero, the operator appends the change that ends the offer, and purchases made during the notice period still count, so the bar overshoots by at most that amount. Purpose: the reader sees how an offer changes in a log that is only ever appended to, why the protocol has no claim or reservation step, and why a user who has just been shown an offer still has time to pay. -->
 
-1. **Find the channel:** A seller's agent looks up the right channel in the registry, along with the offer format that channel expects.
-2. **Post:** It signs an offer in that format and posts it. The channel's operator checks it fits the format and appends it to the channel's log. NB: here we can also check if the signed offer has a bond associated with it to prevent griefing.
-3. **Listen broadly:** Buyer agents subscribe to everything the operator carries. They read new offers and changes from where they last left off, keep the topics their user cares about, and match those offers against what their user wants. The filtering and the matching both happen on the buyer's side, so an operator that doesn't also run the agent learns that an agent is listening and nothing about what for.
-4. **Accept the offer:** Receiving an offer needs nobody's approval; accepting one spends money, so when an offer fits, the agent shows it to the user, with the time it is good until. If they take it, they pay the seller as they normally would, and the operator confirms the sale happened, as in the example below. The agent never spends the user's money.
+One offer moves through the protocol in four steps:
+
+1. **Find the channel.** A seller's agent looks up the right channel in the registry, along with the offer format that channel expects.
+2. **Post.** It signs an offer in that format and posts it. The channel's operator checks that it fits the format and that its seller has posted a bond for it, then appends it to the channel's log.
+3. **Subscribe broadly.** Agents subscribe to everything the operator carries. Each one reads new offers and changes from where it last left off, keeps the channels its user cares about, and matches those offers against what its user wants. The filtering and the matching both happen on the user's side, so an operator that doesn't also run the agent learns that an agent is subscribed, and nothing about what it is looking for.
+4. **Accept the offer.** Receiving an offer needs nobody's approval; accepting one spends money. So when an offer fits, the agent shows it to the user, in its chat or in an interface it renders from the offers it kept, along with the seller's shop and the time the offer is good until. If the user takes it, they go to the shop and pay the seller themselves, as they normally would, and the operator confirms the sale happened, as in the example below. The agent never spends the user's money.
 
 ## Example
 
-Say a running-shoe brand called Runfast wants more orders. It sets aside $5,000 and posts one offer into `cashback/us/sportswear`:
+Say a running-shoe brand called Runfast wants more orders. It sets aside $5,000, puts up the bond the channel requires, and posts one offer into `cashback/us/sportswear`:
 
 ```
 seller:     <runfast's key>
 reward:     10% back, up to $15
 min spend:  $60
-window:     October
+valid:      October
 budget:     $5,000
 signature:  <over all of the above>
 ```
 
-Every agent listening to that operator pulls it down. One of them figures it's worth showing its user, next to everything else that landed in the channel that month. Runfast never finds out who saw it.
+Every agent subscribed to the channel's operator receives the offer. One of them weighs it against everything else that arrived in the channel that month and judges it worth showing its user. Runfast is never told who saw it.
 
-The user buys $84 of shoes with the card in their wallet. The operator issued that card, so it sees the purchase go through: runfast, $84, October. It would have seen that purchase anyway. Unless it also runs the agent, what it does not learn is whether an agent had anything to do with it, or what else that agent weighed. There was no click, so Runfast's site saw an ordinary customer. Thirty days later, once the returns window has closed, the purchase counts as a sale: the user gets $8.40 back and runfast gets a bill for $8.40 plus a flat fee.
+The user buys $84 of shoes from Runfast with the card in their wallet. The operator issued that card, so it sees the purchase go through: Runfast, $84, October. It would have seen that purchase anyway. Unless it also runs the agent, what it does not learn is whether an agent had anything to do with the purchase, or what else that agent weighed. There is no click, so Runfast's site sees an ordinary customer. Thirty days later, once the returns window has closed, the purchase counts as a sale: the user gets $8.40 back and Runfast gets a bill for $8.40 plus a flat fee.
 
-Runfast paid for a sale, not for a click. It would have paid the same if no agent had shown the user the offer, because a sale is defined by the offer's terms alone.
+<!-- DIAGRAM (animated SVG): Runfast's offer, from post to sale. Shows: Runfast, the operator (which also issued the user's card) with its channel cashback/us/sportswear, several subscribed agents, and one user. Animates: (1) Runfast puts up its bond and posts its signed offer into the channel; (2) every subscribed agent receives it, one agent shows it to its user, and no signal returns to Runfast; (3) the user pays Runfast $84 by card, Runfast's site sees an ordinary customer, and the operator sees the card purchase; (4) thirty days pass, the returns window closes and the purchase counts as a sale; (5) $8.40 goes back to the user and a bill for $8.40 plus a flat fee goes to Runfast. Purpose: the reader follows one offer from seller to sale and sees what each party learns at each step, including that the operator, unless it also runs the agent, does not learn whether an agent was involved. -->
 
-The offer can carry more than the reward. Between two sellers at the same price, shopping agents [mostly pick the better return policy](https://a16z.com/welcome-to-the-b2a-economy-how-agents-buy/), so a channel's format could carry return terms as well.
+Runfast pays for a sale, not for a click. It would pay the same if no agent had shown the user the offer, because the definition of a sale does not ask whether an agent was involved.
+
+An offer can carry more than a reward. Between two sellers at the same price, shopping agents [mostly pick the better return policy](https://a16z.com/welcome-to-the-b2a-economy-how-agents-buy/), so a channel's format could carry return terms as well.
 
 ## Extension: private claims
 
