@@ -87,17 +87,11 @@ The Inbound protocol itself can be small. It defines three objects, so a seller'
 | Channel | A named topic (`cars/ev/us`) holding an append-only log of offers and of changes to them. It also defines the format of the offers in the channel. | Channel Operator |
 | Offer | One typed, budget-capped, expiring offer posted into a channel. | Seller |
 
-The log is append-only, but an offer can still change. A seller posts a change: a signed entry that names one of its earlier offers and either withdraws it or replaces it with a new one. The operator appends a change only if it is signed by the seller of the offer it names. An offer's state is what the log says about it so far, so an agent can confirm an offer at any time by reading the log to its end, without asking anyone about that offer.
+The log is append-only, but an offer can still change. A seller posts a change: a signed entry that names one of its earlier offers and either withdraws it or replaces it with a new one. The operator appends a change only if it is signed by the seller of the offer it names. The one exception is a change the operator posts itself, saying an offer's budget is spent. An offer's state is what the log says about it so far, so an agent can confirm an offer at any time by reading the log to its end, without asking anyone about that offer.
 
->ben: without getting into implementation details too much, there's also some latency games with claiming an offer. e.g.:
->
-> t0: agent fetches the latest offers, filters them and presents them to the user
->
-> t1: user comes back, reviews the presented offers, find the one they want for a coffee nearby
->
-> t2: user goes to the cafe and tries to claim the offer but at some point between t0 and t2 the offer expired or is otherwise void
->
-> seems like we want some kind of handshake-claim of an offer to give the user guarantees about it 
+There is no step where an agent claims or reserves an offer. A claim would let anyone hold an offer without buying, and it would tell the operator which offer an agent picked before any purchase. The purchase is the claim. To protect the user between seeing an offer and paying, a change takes effect only after a notice period the channel sets. An agent that has read the log to its end knows each live offer stays good for at least that long, or until it expires if that is sooner.
+
+An offer's budget is drawn down only by purchases. When it is spent, the operator posts the change that ends the offer, and the same notice applies, so a seller can pay out more than its budget by at most what is bought during one notice period.
 
 Offers stick to the typed format their channel defines, with no free text, not even the seller's name: an offer names its seller by key. Free text would open up the system to prompt-injection-style attacks that would be dangerous when broadcast to agents at scale. Offers carry no links either. A link an agent follows tells the seller that someone looked, and when.
 
@@ -106,7 +100,7 @@ Here's how one offer moves through it:
 1. **Find the channel:** A seller's agent looks up the right channel in the registry, along with the offer format that channel expects.
 2. **Post:** It signs an offer in that format and posts it. The channel's operator checks it fits the format and appends it to the channel's log. NB: here we can also check if the signed offer has a bond associated with it to prevent griefing.
 3. **Listen broadly:** Buyer agents subscribe to everything the operator carries. They read new offers and changes from where they last left off, keep the topics their user cares about, and match those offers against what their user wants. The filtering and the matching both happen on the buyer's side, so an operator that doesn't also run the agent learns that an agent is listening and nothing about what for.
-4. **Accept the offer:** Receiving an offer needs nobody's approval; accepting one spends money, so when an offer fits, the agent shows it to the user. If they take it, they pay the seller as they normally would, and the operator confirms the sale happened, as in the example below. The agent never spends the user's money.
+4. **Accept the offer:** Receiving an offer needs nobody's approval; accepting one spends money, so when an offer fits, the agent shows it to the user, with the time it is good until. If they take it, they pay the seller as they normally would, and the operator confirms the sale happened, as in the example below. The agent never spends the user's money.
 
 ## Example
 
