@@ -11,8 +11,13 @@ sending either fact to Runfast or the channel.
 
 The [23 September 2026 draft][original] and the [current proposal](blog.md#example)
 follow the same $84 purchase. Runfast offers 10% back on orders of at least $60,
-capped at $15. After the 30-day return window, the buyer gets $8.40 back and the
-operator bills Runfast $8.40 plus a flat fee. Showing the offer costs Runfast nothing.
+capped at $15. How does the buyer get the reward if they never click a link?
+
+In both versions, the channel operator also issued the buyer's card. It can see
+that the buyer spent $84 at Runfast in October, while the offer was live. Runfast's
+terms don't depend on which shoes the buyer picked. After the 30-day return window,
+the buyer gets $8.40 back and the operator bills Runfast $8.40 plus a flat fee.
+Showing the offer costs Runfast nothing.
 
 The [original prototype][purchase] simulated card settlement. Later that day we
 [narrowed the demo][scope] to discovery and [added standing instructions][directives].
