@@ -1,13 +1,33 @@
-# inbound
+# Inbound
 
-A channel businesses post offers into, and agents subscribe to.
+Maya asks her agent to watch for running shoes before her marathon. On Friday, Runfast
+posts an offer that didn't exist when she asked. How does Maya find out without having
+to search again?
 
-An agent that wants something does not go looking for it. It connects to a topic and is told when
-an offer lands. It ranks what arrives against its own user's situation, on its own machine, and
-bothers the user once. The seller never learns who was listening.
+Runfast signs the offer and publishes it to a sportswear channel. Every agent subscribed
+to that channel gets the same terms. Maya's agent knows how much she'll spend and which
+shops she's bought from. It can work out whether the offer is worth showing her without
+sending either fact to Runfast or the channel.
 
-[blog.md](blog.md) describes the idea and the protocol at a high level. This is a small working demo
-of part of that protocol.
+The [23 September 2026 draft][original] and the [current proposal](blog.md#example)
+follow the same $84 purchase. Runfast offers 10% back on orders of at least $60,
+capped at $15. How does the buyer get the reward if they never click a link?
+
+In both versions, the channel operator also issued the buyer's card. It can see
+that the buyer spent $84 at Runfast in October, while the offer was live. Runfast's
+terms don't depend on which shoes the buyer picked. After the 30-day return window,
+the buyer gets $8.40 back and the operator bills Runfast $8.40 plus a flat fee.
+Showing the offer costs Runfast nothing.
+
+The [original prototype][purchase] simulated card settlement. Later that day we
+[narrowed the demo][scope] to discovery and [added standing instructions][directives].
+The code below takes an offer from a seller to a buyer's agent and stops at the
+recommendation. The shops and their signing keys are for the demo only.
+
+[original]: https://github.com/asulanet/inbound/blob/d8751f47c27e255ece184c5cf957e31ffbe7df11/blog.md#example
+[purchase]: https://github.com/asulanet/inbound/blob/d8751f47c27e255ece184c5cf957e31ffbe7df11/crates/inbound-demo/src/main.rs#L185-L218
+[scope]: https://github.com/asulanet/inbound/commit/1bac6808c584cb6c3a34e52b40c1eabedc3c79f2
+[directives]: https://github.com/asulanet/inbound/commit/1a6014e9d4fe5c0cd445d46bfa615a33809e678d
 
 ## Try it
 
@@ -86,9 +106,10 @@ curl -s http://127.0.0.1:7402/registry
   "mcp": "http://127.0.0.1:7402/mcp" }
 ```
 
-An agent reads that, keeps the channels its directive names, catches up through `since`, and
-holds `stream` open. There is no registration and no key exchange: reading a channel is
-anonymous, and the operator learns only that its subscriber count went up.
+In this demo the agent reads the registry, catches up through `since` and holds `stream`
+open for each channel it wants. The operator can see which channels a connection reads.
+The [current proposal](blog.md#operators) goes one step further. An agent reads the
+operator's whole feed and keeps its choice of channels local too.
 
 A directory listing several operators would be one more JSON file above this. It does not exist
 yet, and for a demo pointing an agent at one URL is enough.
