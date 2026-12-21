@@ -10,11 +10,12 @@ use axum::response::{IntoResponse, Json, Response};
 use axum::routing::get;
 use axum::{Router, http::StatusCode};
 use commonware_codec::Encode;
-use commonware_runtime::{Runner, Supervisor, tokio as cw};
+use commonware_runtime::{Clock, Runner, Spawner, Supervisor, tokio as cw};
+use commonware_utils::SystemTimeExt;
 use futures::Stream;
-use inbound::{CHANNELS, Channel, Offer, name_of, next_seller, sellers, write_offer};
-use rand_chacha::ChaCha20Rng;
-use rand_chacha::rand_core::SeedableRng;
+use inbound::{
+    CHANNELS, Channel, Offer, name_of, next_seller, seller_script, sellers, write_offer,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -22,8 +23,6 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::Mutex;
-
-const EPOCH: u64 = 1_790_812_800;
 
 struct Operator {
     base: String,
@@ -77,7 +76,8 @@ fn main() {
         .ok()
         .or_else(|| std::env::args().nth(2))
         .and_then(|value| value.parse().ok())
-        .unwrap_or(3);
+        .unwrap_or(3)
+        .max(1);
     // Somewhere stable to keep the logs, so a restart does not lose the channels. The runtime
     // otherwise picks a fresh temp directory each boot.
     let config = cw::Config::default().with_storage_directory(
@@ -97,11 +97,11 @@ async fn run(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let host = std::env::var("PUBLIC_URL").unwrap_or_else(|_| format!("http://127.0.0.1:{port}"));
     let mut channels = HashMap::new();
+    let mut nonce = 0u64;
     for name in CHANNELS {
-        channels.insert(
-            name.to_string(),
-            Mutex::new(Channel::open(context.child("channel"), name).await?),
-        );
+        let channel = Channel::open(context.child("channel"), name).await?;
+        nonce += channel.tip();
+        channels.insert(name.to_string(), Mutex::new(channel));
     }
     let operator: Shared = Arc::new(Operator {
         base: host.clone(),
@@ -109,15 +109,14 @@ async fn run(
     });
 
     let posting = operator.clone();
-    tokio::spawn(async move {
+    let _sellers = context.child("sellers").spawn(move |clock| async move {
         let shops = sellers();
-        let mut rng = ChaCha20Rng::seed_from_u64(2_026);
-        let mut nonce = 0u64;
+        let mut rng = seller_script(&shops, nonce);
         loop {
-            tokio::time::sleep(Duration::from_secs(every)).await;
+            clock.sleep(Duration::from_secs(every)).await;
             nonce += 1;
             let seller = &shops[next_seller(&mut rng, &shops)];
-            let offer = write_offer(&mut rng, seller, EPOCH + nonce * 86_400, nonce);
+            let offer = write_offer(&mut rng, seller, clock.current().epoch().as_secs(), nonce);
             let Some(channel) = posting.channels.get(seller.channel) else {
                 continue;
             };

@@ -5,6 +5,7 @@ use commonware_cryptography::Signer;
 use commonware_cryptography::ed25519::{PrivateKey, PublicKey};
 use rand::RngExt;
 use rand_chacha::ChaCha20Rng;
+use rand_chacha::rand_core::SeedableRng;
 
 /// The channels this operator runs. An agent finds these through the registry.
 pub const CHANNELS: &[&str] = &["cashback/us/sportswear", "cashback/us/coffee", "cars/ev/us"];
@@ -123,9 +124,24 @@ pub fn name_of(key: &PublicKey) -> String {
         .unwrap_or_else(|| format!("{key}").chars().take(8).collect())
 }
 
+/// Resume the demo at the next post. Skip the random draws without signing old offers again.
+pub fn seller_script(shops: &[Seller], posted: u64) -> ChaCha20Rng {
+    let mut rng = ChaCha20Rng::seed_from_u64(2_026);
+    for _ in 0..posted {
+        next_seller(&mut rng, shops);
+        variation(&mut rng);
+    }
+    rng
+}
+
+fn variation(rng: &mut ChaCha20Rng) -> (u16, u64) {
+    (rng.random_range(0..=400), rng.random_range(4..=12) * 60)
+}
+
 /// One plausible offer from one seller: rates wobble, windows are short.
 pub fn write_offer(rng: &mut ChaCha20Rng, seller: &Seller, now: u64, nonce: u64) -> Offer {
-    let base = seller.base.saturating_add(rng.random_range(0..=400u16));
+    let (extra, lifetime) = variation(rng);
+    let base = seller.base.saturating_add(extra);
     let cap = seller.min_spend.saturating_mul(3) / 10;
 
     let better = seller
@@ -152,7 +168,7 @@ pub fn write_offer(rng: &mut ChaCha20Rng, seller: &Seller, now: u64, nonce: u64)
             },
             better,
             min_spend: seller.min_spend,
-            expires: now + rng.random_range(4..=12u64) * 86_400,
+            expires: now.saturating_add(lifetime),
             nonce,
         },
     )
