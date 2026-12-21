@@ -24,16 +24,6 @@ impl Buyer {
             Predicate::BudgetAtLeast(amount) => self.balance >= *amount,
         }
     }
-
-    fn qualifies(&self, offer: &Offer) -> Vec<Predicate> {
-        offer
-            .body
-            .better
-            .iter()
-            .map(|terms| terms.predicate.clone())
-            .filter(|predicate| self.holds(predicate))
-            .collect()
-    }
 }
 
 #[derive(Clone, Debug)]
@@ -59,8 +49,7 @@ pub fn rank(offers: &[Offer], buyer: &Buyer, now: u64) -> Vec<Ranked> {
         .map(|offer| Ranked {
             worth: offer
                 .body
-                .reward_for(&buyer.qualifies(offer))
-                .on(buyer.basket),
+                .reward_for(buyer.basket, |predicate| buyer.holds(predicate)),
             offer: offer.clone(),
         })
         .collect();
