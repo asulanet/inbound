@@ -4,7 +4,8 @@
 //! actually spend, and how good something has to be before it is worth interrupting them. It is
 //! the agent's whole brief, and none of it is ever sent to a channel or a seller.
 
-use crate::{Buyer, Offer, Ranked, rank};
+use crate::{Buyer, Offer, rank};
+use commonware_cryptography::sha256::Digest;
 
 #[derive(Clone, Debug)]
 pub struct Directive {
@@ -18,14 +19,14 @@ pub struct Directive {
     pub budget: u64,
     /// Do not interrupt for less than this, in cents.
     pub worth_waking_me: u64,
-    /// Stop watching after this.
+    /// Stop watching at this Unix timestamp, in seconds.
     pub until: u64,
 }
 
-/// What the agent decided to do about an offer that just arrived.
+/// What the agent decided after an arrival or expiry.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Decision {
-    /// Below the bar the person set, or not better than what is already held.
+    /// Nothing has changed for this person, or nothing is left.
     Ignore,
     /// Worth holding, but not worth a notification on its own.
     Hold { seller: String, worth: u64 },
@@ -33,12 +34,18 @@ pub enum Decision {
     Surface { seller: String, worth: u64 },
 }
 
+struct Holding {
+    id: Digest,
+    worth: u64,
+    expires: u64,
+    announced: bool,
+}
+
 /// One person's agent: the facts it knows about them, and the brief they gave it.
 pub struct Agent {
     pub buyer: Buyer,
     pub directive: Directive,
-    best: Option<u64>,
-    surfaced: bool,
+    held: Option<Holding>,
     pub ignored: u32,
 }
 
@@ -47,39 +54,57 @@ impl Agent {
         Self {
             buyer,
             directive,
-            best: None,
-            surfaced: false,
+            held: None,
             ignored: 0,
         }
     }
 
+    /// Value of the best live offer at the last review.
     pub fn best_so_far(&self) -> Option<u64> {
-        self.best
+        self.held.as_ref().map(|held| held.worth)
     }
 
-    /// Rank everything held and decide whether this person wanted to hear about it.
-    ///
-    /// Two separate bars, because they answer different questions. "Is this the best I have seen"
-    /// decides what to hold. "Did they ask to be woken for this" decides whether to speak. An
-    /// agent that conflates them either nags or stays quiet about something good.
-    pub fn consider(&mut self, seen: &[Offer], now: u64) -> Decision {
-        let budget = self.directive.budget;
-        let mut buyer = self.buyer.clone();
-        buyer.basket = budget;
+    /// Only the current winner's expiry can change the answer on a quiet channel.
+    pub fn next_review(&self) -> u64 {
+        let until = self.directive.until;
+        self.held
+            .as_ref()
+            .map_or(until, |held| held.expires.min(until))
+    }
 
-        let Some(top) = top_for(seen, &buyer, now) else {
-            self.ignored += 1;
-            return Decision::Ignore;
-        };
-        if !self.best.is_none_or(|best| top.worth > best) {
-            self.ignored += 1;
+    /// Reconsider the whole set. When the winner expires, a smaller reward can win.
+    pub fn consider(&mut self, seen: &[Offer], now: u64) -> Decision {
+        if now >= self.directive.until {
+            self.held = None;
             return Decision::Ignore;
         }
-        self.best = Some(top.worth);
+        let mut buyer = self.buyer.clone();
+        buyer.basket = self.directive.budget;
+
+        let Some(top) = rank(seen, &buyer, now)
+            .into_iter()
+            .find(|entry| self.directive.channels.contains(&entry.offer.body.channel))
+        else {
+            self.held = None;
+            self.ignored = self.ignored.saturating_add(1);
+            return Decision::Ignore;
+        };
+
+        let id = top.offer.id();
+        let announce = top.worth >= self.directive.worth_waking_me;
+        let previous = self.held.replace(Holding {
+            id,
+            worth: top.worth,
+            expires: top.offer.body.expires,
+            announced: announce,
+        });
+        if previous.is_some_and(|old| old.id == id && old.announced == announce) {
+            self.ignored = self.ignored.saturating_add(1);
+            return Decision::Ignore;
+        }
 
         let seller = crate::name_of(&top.offer.body.seller);
-        if top.worth >= self.directive.worth_waking_me && !self.surfaced {
-            self.surfaced = true;
+        if announce {
             return Decision::Surface {
                 seller,
                 worth: top.worth,
@@ -90,10 +115,6 @@ impl Agent {
             worth: top.worth,
         }
     }
-}
-
-fn top_for(seen: &[Offer], buyer: &Buyer, now: u64) -> Option<Ranked> {
-    rank(seen, buyer, now).into_iter().next()
 }
 
 /// The two people in the demo. Same channels are available to both; they ask for different things

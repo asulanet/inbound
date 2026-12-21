@@ -15,7 +15,7 @@ pub use channel::{Channel, Delivery, Subscription};
 pub use directive::{Agent, Decision, Directive, directive_for};
 pub use offer::{Body, NAMESPACE, Offer, Predicate, Reward, Terms};
 pub use rank::{Buyer, Ranked, rank};
-pub use sellers::{CHANNELS, Seller, name_of, next_seller, sellers, write_offer};
+pub use sellers::{CHANNELS, Seller, name_of, next_seller, seller_script, sellers, write_offer};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {

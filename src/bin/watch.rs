@@ -7,19 +7,25 @@
 use commonware_codec::DecodeExt;
 use commonware_cryptography::Signer;
 use commonware_cryptography::ed25519::PrivateKey;
+use commonware_runtime::{Clock, Runner, tokio as cw};
+use commonware_utils::SystemTimeExt;
 use futures::StreamExt;
 use futures::stream::{self, BoxStream};
 use inbound::{Agent, Buyer, Decision, Offer, directive_for};
 use serde_json::Value;
 use std::collections::HashMap;
+use std::time::{Duration, UNIX_EPOCH};
 
 const DIM: &str = "\x1b[2m";
 const BOLD: &str = "\x1b[1m";
 const GREEN: &str = "\x1b[32m";
 const RESET: &str = "\x1b[0m";
 
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    cw::Runner::default().start(run)
+}
+
+async fn run(clock: cw::Context) -> Result<(), Box<dyn std::error::Error>> {
     let base = std::env::args()
         .nth(1)
         .unwrap_or_else(|| "http://127.0.0.1:7402".into());
@@ -29,7 +35,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("\n{BOLD}{who}{RESET}{DIM} told their agent:{RESET}");
     println!("  {DIM}watching for{RESET} {}", agent.directive.about);
     println!(
-        "  {DIM}would spend{RESET} ${}   {DIM}wake me above{RESET} ${:.2}",
+        "  {DIM}would spend{RESET} ${}   {DIM}wake me at{RESET} ${:.2}",
         agent.directive.budget / 100,
         agent.directive.worth_waking_me as f64 / 100.0
     );
@@ -80,12 +86,29 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     println!();
 
-    report(&mut agent, &seen);
-
     let mut merged = stream::select_all(streams);
-    while let Some(offer) = merged.next().await {
-        seen.push(offer);
-        report(&mut agent, &seen);
+    loop {
+        let now = clock.current().epoch().as_secs();
+        seen.retain(|offer| offer.live_at(now));
+        report(&mut agent, &seen, now);
+        if now >= agent.directive.until {
+            break;
+        }
+
+        // An open-ended directive with no winner can wait for the next delivery.
+        let review = async {
+            match UNIX_EPOCH.checked_add(Duration::from_secs(agent.next_review())) {
+                Some(deadline) => clock.sleep_until(deadline).await,
+                None => std::future::pending().await,
+            }
+        };
+        tokio::select! {
+            () = review => {}
+            delivery = merged.next() => match delivery {
+                Some(offer) => seen.push(offer),
+                None => break,
+            }
+        }
     }
     Ok(())
 }
@@ -120,16 +143,10 @@ fn decode(value: &Value) -> Option<Offer> {
     offer.verify().then_some(offer)
 }
 
-fn report(agent: &mut Agent, seen: &[Offer]) {
-    let now = seen
-        .iter()
-        .map(|offer| offer.body.expires)
-        .min()
-        .unwrap_or(0)
-        .saturating_sub(86_400);
+fn report(agent: &mut Agent, seen: &[Offer], now: u64) {
     match agent.consider(seen, now) {
         Decision::Surface { seller, worth } => println!(
-            "  {BOLD}worth telling them{RESET} → {seller} at {GREEN}${:.2}{RESET} {DIM}(over their ${:.2} bar){RESET}",
+            "  {BOLD}worth telling them{RESET} → {seller} at {GREEN}${:.2}{RESET} {DIM}(their bar is ${:.2}){RESET}",
             worth as f64 / 100.0,
             agent.directive.worth_waking_me as f64 / 100.0
         ),
@@ -137,10 +154,7 @@ fn report(agent: &mut Agent, seen: &[Offer]) {
             "  {DIM}holding {seller} at ${:.2}, not worth interrupting for{RESET}",
             worth as f64 / 100.0
         ),
-        Decision::Ignore => println!(
-            "  {DIM}nothing better. {} passed over.{RESET}",
-            agent.ignored
-        ),
+        Decision::Ignore => {}
     }
 }
 

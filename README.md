@@ -24,8 +24,11 @@ cargo run --bin inbound-watch -- http://127.0.0.1:7402 sam
 
 Ten shops post into three channels. Maya asked her agent to watch shoes and would spend $120, so
 it subscribes to one channel. Sam asked for coffee and shoes and would spend $50, so his
-subscribes to two. Runfast never wins for Sam: its better terms are for someone who has never
-bought there, and he has.
+subscribes to two. Sam's $50 falls short of Runfast's $60 minimum. Even on a larger order,
+he'd get the regular rate because he's bought there before.
+
+The shops sign offers that last four to twelve minutes. Restart the server with the same
+storage directory and the shops pick up where they left off in the script.
 
 ## How it works
 
@@ -103,6 +106,7 @@ Directive {
     channels: ["cashback/us/sportswear"],
     budget: 12_000,          // what they would actually spend, in cents
     worth_waking_me: 2_500,  // do not interrupt below this
+    until: u64::MAX,         // or a deadline in Unix seconds
 }
 ```
 
@@ -111,8 +115,12 @@ against (so a $4 coffee and a $30,000 car are not compared on percentages), and 
 wanted to be interrupted.
 
 Holding and surfacing are separate decisions on purpose. Sam's agent held `stride` at $7.56 and
-said nothing for five offers, because his bar was $8. When a later offer crossed it, the agent
-spoke. An agent that conflates the two either nags or sits quietly on something good.
+kept quiet because he asked to hear about savings of at least $8.
+
+Say Maya can save $28 today, or $26 with a second offer that lasts a little longer.
+Her agent tells her about the $28 once. When it expires, the agent tells her about
+the $26 even if nothing new has come in. If the best offer left pays less than her $25
+minimum, the agent stays quiet. At the deadline it stops watching.
 
 ## Connecting something else
 
