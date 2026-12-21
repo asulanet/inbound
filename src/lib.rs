@@ -11,7 +11,7 @@ mod offer;
 mod rank;
 mod sellers;
 
-pub use channel::{Channel, Delivery, Subscription};
+pub use channel::{Channel, Cursor, Delivery, Subscription};
 pub use directive::{Agent, Decision, Directive, directive_for};
 pub use offer::{Body, NAMESPACE, Offer, Predicate, Reward, Terms};
 pub use rank::{Buyer, Ranked, rank};
@@ -23,6 +23,8 @@ pub enum Error {
     Rejected(&'static str),
     #[error("channel closed after a failed write")]
     Closed,
+    #[error("channel at subscriber capacity")]
+    Full,
     #[error("storage: {0}")]
     Storage(#[from] commonware_storage::journal::Error),
 }
