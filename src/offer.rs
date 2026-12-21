@@ -25,7 +25,8 @@ pub struct Reward {
 
 impl Reward {
     pub fn on(&self, spend: u64) -> u64 {
-        (spend.saturating_mul(u64::from(self.basis_points)) / 10_000).min(self.cap)
+        let cents = u128::from(spend) * u128::from(self.basis_points) / 10_000;
+        cents.min(u128::from(self.cap)) as u64
     }
 }
 
@@ -50,15 +51,13 @@ pub struct Body {
 }
 
 impl Body {
-    /// The reward for a buyer holding these predicates: the best terms they qualify for.
-    pub fn reward_for(&self, holds: &[Predicate]) -> Reward {
+    /// The best payout in cents for this basket. A higher cap can still pay less.
+    pub fn reward_for(&self, spend: u64, qualifies: impl Fn(&Predicate) -> bool) -> u64 {
         self.better
             .iter()
-            .filter(|terms| holds.contains(&terms.predicate))
-            .map(|terms| terms.reward)
-            .chain(std::iter::once(self.reward))
-            .max_by_key(|reward| reward.cap)
-            .unwrap_or(self.reward)
+            .filter(|terms| qualifies(&terms.predicate))
+            .map(|terms| terms.reward.on(spend))
+            .fold(self.reward.on(spend), u64::max)
     }
 }
 

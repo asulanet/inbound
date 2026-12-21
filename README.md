@@ -110,6 +110,11 @@ The directive decides three things: which channels to subscribe to, what the rew
 against (so a $4 coffee and a $30,000 car are not compared on percentages), and when the person
 wanted to be interrupted.
 
+A shop might offer everyone 10% back up to $15, and new customers 15% back up to $10.
+On an $84 basket a new customer gets $10 with the second offer. On a $168 basket
+the same customer does better with the first one and gets $15. The agent checks each
+set of terms the buyer qualifies for and compares the payouts in cents.
+
 Holding and surfacing are separate decisions on purpose. Sam's agent held `stride` at $7.56 and
 said nothing for five offers, because his bar was $8. When a later offer crossed it, the agent
 spoke. An agent that conflates the two either nags or sits quietly on something good.
