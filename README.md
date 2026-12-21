@@ -119,9 +119,24 @@ spoke. An agent that conflates the two either nags or sits quietly on something 
 Nothing about the two agents above is special. The channel is plain HTTP:
 
 ```bash
-curl -N  http://127.0.0.1:7402/channels/cashback/us/sportswear/stream          # be told
-curl -s 'http://127.0.0.1:7402/channels/cashback/us/sportswear/offers?since=0' # catch up
+channel=http://127.0.0.1:7402/channels/cashback/us/sportswear
+curl -s "$channel/offers?since=0&limit=5"
+curl -N "$channel/stream?since=0"
 ```
+
+Positions start at zero in each channel. If the first request returned positions 0 through 4,
+open `stream?since=5` to pick up the next one. Even if position 5 arrived between requests,
+the server replays it before sending new arrivals. Omit `since` on the stream to follow only
+new posts. An offers page holds up to 128 entries by default. Set `limit` from 1 to 128.
+
+Each event's `id` is its position. A browser reconnecting with `Last-Event-ID: 4` resumes
+at 5 regardless of the original URL. The watcher keeps a cursor per channel in memory,
+backs off on disconnect and retries from the first missing position. A fresh watcher
+reads the history again. Signatures cover offer terms. The operator still controls the log.
+
+Each channel accepts up to 128 HTTP streams. A reader that falls more than 64 offers
+behind its live queue gets the queued entries and a closed stream. It can reconnect
+from its next position without holding up other readers.
 
 There is an MCP endpoint at `/mcp` too, so a connector-capable agent attaches by URL instead of
 someone writing a client. It has `list_offers` as a tool, and pushes through a resource
@@ -170,5 +185,5 @@ The blog describes a protocol. This is the part of it that makes the demo work, 
   Proving that to a seller, in zero knowledge or otherwise, is the extension the blog describes.
 - **No bond.** Anyone with a keypair can post. Making spam cost something needs a deposit the
   operator actually holds.
-- **Push only reaches a connected agent.** The cursor exists because an agent that was switched
-  off missed everything; waking one that is off needs a webhook, which is not built.
+- **Push only reaches a connected agent.** A returning agent can replay the history.
+  There is no webhook to wake one that is offline.

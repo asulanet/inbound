@@ -5,6 +5,7 @@
 //! Fictional sellers post on a timer.
 
 use axum::extract::{Path, Query, State};
+use axum::http::HeaderMap;
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Json, Response};
 use axum::routing::get;
@@ -177,48 +178,112 @@ async fn registry(State(operator): State<Shared>) -> impl IntoResponse {
     }))
 }
 
+const PAGE_SIZE: u64 = 128;
+
 #[derive(Deserialize)]
 struct Since {
     since: Option<u64>,
+    limit: Option<u64>,
+}
+
+/// Browsers reuse the original URL but send the last position they received.
+fn stream_start(headers: &HeaderMap, since: Option<u64>) -> Result<Option<u64>, StatusCode> {
+    let Some(id) = headers.get("last-event-id") else {
+        return Ok(since);
+    };
+    id.to_str()
+        .ok()
+        .and_then(|value| value.parse::<u64>().ok())
+        .and_then(|last| last.checked_add(1))
+        .map(Some)
+        .ok_or(StatusCode::BAD_REQUEST)
 }
 
 async fn channel_route(
     Path(rest): Path<String>,
     Query(since): Query<Since>,
     State(operator): State<Shared>,
+    headers: HeaderMap,
 ) -> Response {
     let (name, action) = match rest.rsplit_once('/') {
         Some((name, tail @ ("stream" | "offers"))) => (name.to_string(), tail),
         _ => (rest.clone(), ""),
     };
-    if !operator.channels.contains_key(&name) {
+    let Some(channel) = operator.channels.get(&name) else {
         return (StatusCode::NOT_FOUND, "no such channel").into_response();
-    }
+    };
     match action {
-        "stream" => stream(operator, name).await.into_response(),
-        "offers" => Json(recent(&operator, &name, since.since.unwrap_or(0)).await).into_response(),
+        "stream" => match stream_start(&headers, since.since) {
+            Ok(start) => stream(operator, name, start).await,
+            Err(status) => (status, "invalid Last-Event-ID").into_response(),
+        },
+        "offers" => {
+            let limit = since.limit.unwrap_or(PAGE_SIZE);
+            if !(1..=PAGE_SIZE).contains(&limit) {
+                return (
+                    StatusCode::BAD_REQUEST,
+                    format!("limit must be between 1 and {PAGE_SIZE}"),
+                )
+                    .into_response();
+            }
+            let page = channel
+                .lock()
+                .await
+                .page(since.since.unwrap_or(0), limit)
+                .await;
+            match page {
+                Ok(rows) => Json(
+                    rows.iter()
+                        .map(|(p, o)| Wire::of(*p, o))
+                        .collect::<Vec<_>>(),
+                )
+                .into_response(),
+                Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+            }
+        }
         _ => registry(State(operator)).await.into_response(),
     }
 }
 
-/// The push path. An agent holds this open and is told; it never asks.
-async fn stream(
-    operator: Shared,
-    name: String,
-) -> Sse<impl Stream<Item = Result<Event, std::convert::Infallible>>> {
-    let subscription = match operator.channels.get(&name) {
-        Some(channel) => Some(channel.lock().await.subscribe()),
-        None => None,
+/// Follow the log from the requested position, or just listen for new offers.
+async fn stream(operator: Shared, name: String, since: Option<u64>) -> Response {
+    let Some(channel) = operator.channels.get(&name) else {
+        return StatusCode::NOT_FOUND.into_response();
     };
-    Sse::new(async_stream::stream! {
-        let Some(mut subscription) = subscription else { return };
-        while let Some((position, offer)) = subscription.next().await {
-            if let Ok(json) = serde_json::to_string(&Wire::of(position, &offer)) {
-                yield Ok(Event::default().event("offer").data(json));
-            }
+    let (mut replay, mut subscription) = match channel.lock().await.subscribe_from(since) {
+        Ok(pair) => pair,
+        Err(inbound::Error::Rejected(message)) => {
+            return (StatusCode::CONFLICT, message).into_response();
         }
-    })
-    .keep_alive(KeepAlive::default())
+        Err(_) => return StatusCode::SERVICE_UNAVAILABLE.into_response(),
+    };
+    let deliveries = async_stream::stream! {
+        let Some(channel) = operator.channels.get(&name) else { return };
+        while !replay.is_empty() {
+            let count = (replay.end - replay.start).min(PAGE_SIZE);
+            let page = channel.lock().await.page(replay.start, count).await;
+            let Ok(rows) = page else { return };
+            if rows.len() as u64 != count {
+                return;
+            }
+            for delivery in rows {
+                yield delivery;
+            }
+            replay.start += count;
+        }
+        while let Some(delivery) = subscription.next().await {
+            yield delivery;
+        }
+    };
+    let events = futures::StreamExt::map(deliveries, |(position, offer)| {
+        Event::default()
+            .id(position.to_string())
+            .event("offer")
+            .json_data(Wire::of(position, &offer))
+    });
+    Sse::new(events)
+        .keep_alive(KeepAlive::default())
+        .into_response()
 }
 
 async fn recent(operator: &Shared, name: &str, since: u64) -> Vec<Wire> {
